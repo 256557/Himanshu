@@ -1,0 +1,17 @@
+name: blast-msa
+on: {push: {branches: [blast-msa], paths: [bioinfo/**, .github/workflows/**]}}
+permissions: {contents: write}
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests playwright && python -m playwright install --with-deps chromium
+      - run: python bioinfo/run.py
+      - run: python bioinfo/msa.py
+      - run: python bioinfo/shots.py || true
+      - run: |
+          mkdir -p results && cp -r out/* results/
+          git config user.name runner && git config user.email runner@users.noreply.github.com
+          git add results && git commit -m "results" && git push

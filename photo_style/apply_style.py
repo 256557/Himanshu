@@ -29,7 +29,15 @@ def grade(img, ref_mean, ref_std, strength):
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
     m, s = lab.reshape(-1, 3).mean(0), lab.reshape(-1, 3).std(0) + 1e-6
     out = (lab - m) / s * ref_std + ref_mean
+    out[..., 0] = lab[..., 0]                      # keep original light/shadow detail
     out = lab + strength * (out - lab)
+    # soft matte, foggy tone: compress contrast, lift blacks, dim highlights
+    L = out[..., 0] / 255.0
+    L = 0.12 + 0.78 * (0.5 + (L - 0.5) * 0.85)
+    out[..., 0] = L * 255
+    # mute colours and pull them slightly towards cool green-grey
+    out[..., 1] = 128 + (out[..., 1] - 128) * 0.6 - 2
+    out[..., 2] = 128 + (out[..., 2] - 128) * 0.55 - 3
     return cv2.cvtColor(np.clip(out, 0, 255).astype(np.uint8), cv2.COLOR_LAB2BGR)
 
 

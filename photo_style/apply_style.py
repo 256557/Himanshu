@@ -25,9 +25,12 @@ def lab_stats(paths):
     return px.mean(0), px.std(0)
 
 
-def grade(img, ref_mean, ref_std, strength):
+def grade(img, ref_mean, ref_std, strength, src_stats=None):
     lab = cv2.cvtColor(img, cv2.COLOR_BGR2LAB).astype(np.float32)
-    m, s = lab.reshape(-1, 3).mean(0), lab.reshape(-1, 3).std(0) + 1e-6
+    if src_stats is None:
+        m, s = lab.reshape(-1, 3).mean(0), lab.reshape(-1, 3).std(0) + 1e-6
+    else:
+        m, s = src_stats
     out = (lab - m) / s * ref_std + ref_mean
     out[..., 0] = lab[..., 0]                      # keep original light/shadow detail
     out = lab + strength * (out - lab)
